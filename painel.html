@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>GC Motors — Painel Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#060608;--bg2:#0f0f12;--bg3:#18181d;--bg4:#22222a;--border:#2a2a35;--border2:#3a3a48;--text:#eeecf5;--text2:#8e8ca0;--text3:#4a4860;--gold:#f0c040;--gold2:#c9981a;--goldalpha:rgba(240,192,64,.1);--red:#e84040;--green:#40e880;--blue:#4080f0;--font:'Barlow',sans-serif;--disp:'Barlow Condensed',sans-serif;--r:10px;--rs:6px;--tr:.16s ease;--sidebar:220px}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font-family:var(--font);cursor:pointer}
+input,select,textarea{font-family:var(--font)}
+img{display:block}
+.hidden{display:none!important}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:var(--sidebar) 1fr;grid-template-rows:52px 1fr;min-height:100vh}
+
+/* TOPBAR */
+.topbar{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;z-index:100;position:sticky;top:0}
+.top-logo{font-family:var(--disp);font-size:20px;font-weight:900;letter-spacing:3px;color:var(--text);margin-right:8px}
+.top-logo span{color:var(--gold)}
+.top-badge{background:var(--goldalpha);border:1px solid rgba(240,192,64,.25);color:var(--gold);font-size:10px;font-weight:700;letter-spacing:2px;padding:3px 10px;border-radius:99px}
+.top-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.top-user{display:flex;align-items:center;gap:8px}
+.top-avatar{width:30px;height:30px;border-radius:50%;background:var(--gold);color:#000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0}
+.top-uname{font-size:13px;font-weight:600}
+.top-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:6px 12px;border-radius:var(--rs);font-size:12px;transition:all var(--tr)}
+.top-btn:hover{border-color:var(--border2);color:var(--text)}
+.top-btn.danger{border-color:rgba(232,64,64,.3);color:var(--red)}
+.top-btn.danger:hover{background:rgba(232,64,64,.1)}
+.top-btn.primary{background:var(--gold);color:#000;border-color:var(--gold)}
+.top-btn.primary:hover{background:var(--gold2)}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.sidebar-section{font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--text3);padding:12px 10px 6px;margin-top:4px}
+.sidebar-section:first-child{margin-top:0;padding-top:0}
+.smenu{width:100%;text-align:left;padding:9px 12px;background:transparent;border:none;border-radius:var(--rs);color:var(--text2);font-size:13px;font-weight:500;transition:all var(--tr);display:flex;align-items:center;gap:9px}
+.smenu:hover{background:var(--bg3);color:var(--text)}
+.smenu.active{background:var(--goldalpha);color:var(--gold);border:1px solid rgba(240,192,64,.15)}
+.smenu-icon{width:18px;text-align:center;flex-shrink:0;font-size:14px}
+.sidebar-div{height:1px;background:var(--border);margin:8px 0}
+
+/* MAIN */
+.main{padding:28px 32px;overflow-y:auto;background:var(--bg)}
+.section{display:none}
+.section.active{display:block}
+.sec-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;gap:16px;flex-wrap:wrap}
+.sec-title{font-family:var(--disp);font-size:28px;font-weight:800;margin-bottom:4px}
+.sec-sub{font-size:13px;color:var(--text2)}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:32px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;transition:border-color var(--tr)}
+.stat-card:hover{border-color:var(--border2)}
+.stat-card.highlight{border-color:rgba(240,192,64,.3);background:var(--goldalpha)}
+.stat-icon{font-size:20px;margin-bottom:10px;opacity:.7}
+.stat-n{font-family:var(--disp);font-size:36px;font-weight:900;line-height:1;margin-bottom:4px}
+.stat-n.gold{color:var(--gold)}
+.stat-l{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.stat-delta{font-size:11px;color:var(--green);margin-top:4px}
+
+/* ÚLTIMAS ENTRADAS */
+.recent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:32px}
+
+/* QUICK ACTIONS */
+.quick-actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:32px}
+.qa-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:all var(--tr);text-align:left}
+.qa-card:hover{border-color:var(--gold);transform:translateY(-2px)}
+.qa-icon{font-size:24px;margin-bottom:10px}
+.qa-title{font-family:var(--disp);font-size:16px;font-weight:700;margin-bottom:4px}
+.qa-sub{font-size:12px;color:var(--text3)}
+
+/* ALERTAS */
+.alert{padding:11px 15px;border-radius:var(--rs);font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.alert-err{background:rgba(232,64,64,.1);border:1px solid rgba(232,64,64,.3);color:#ff7070}
+.alert-ok{background:rgba(64,232,128,.08);border:1px solid rgba(64,232,128,.25);color:#40e880}
+.alert-info{background:rgba(64,128,240,.08);border:1px solid rgba(64,128,240,.25);color:#80b0ff}
+
+/* FORMULÁRIO */
+.form-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:20px}
+.form-card-title{font-family:var(--disp);font-size:16px;font-weight:700;color:var(--text2);letter-spacing:1px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 18px}
+.field{margin-bottom:16px}
+.field.full{grid-column:1/-1}
+.field.half{grid-column:span 2}
+.field label{display:block;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.field label .req{color:var(--gold);margin-left:2px}
+.field input,.field select,.field textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:var(--rs);padding:9px 12px;font-size:14px;outline:none;transition:all var(--tr);resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);background:var(--bg4)}
+.field input::placeholder,.field textarea::placeholder{color:var(--text3)}
+.field select option{background:var(--bg3)}
+.field-hint{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.5}
+
+/* UPLOAD DE FOTOS */
+.photo-section{grid-column:1/-1;margin-bottom:4px}
+.photo-dropzone{
+  border:2px dashed var(--border2);border-radius:var(--r);
+  padding:32px 20px;text-align:center;background:var(--bg3);
+  cursor:pointer;transition:all var(--tr);position:relative;
+}
+.photo-dropzone:hover,.photo-dropzone.dragover{border-color:var(--gold);background:var(--goldalpha)}
+.photo-dropzone.dragover::after{content:'Solte as fotos aqui!';position:absolute;inset:0;background:rgba(240,192,64,.15);border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:20px;font-weight:800;color:var(--gold)}
+.drop-icon{font-size:40px;opacity:.4;margin-bottom:12px}
+.drop-title{font-size:15px;font-weight:600;color:var(--text2);margin-bottom:4px}
+.drop-sub{font-size:12px;color:var(--text3);line-height:1.6}
+.drop-sub code{background:var(--bg4);padding:1px 5px;border-radius:3px;font-family:monospace;font-size:11px;color:var(--gold)}
+.drop-btn{display:inline-block;margin-top:12px;background:var(--bg4);border:1px solid var(--border2);color:var(--text2);padding:8px 18px;border-radius:var(--rs);font-size:13px;font-weight:600;transition:all var(--tr)}
+.photo-dropzone:hover .drop-btn{border-color:var(--gold);color:var(--gold)}
+
+/* GRID DE FOTOS */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:14px}
+.photo-item{position:relative;border-radius:var(--rs);overflow:hidden;border:2px solid var(--border2);aspect-ratio:4/3;background:var(--bg4);cursor:grab;transition:border-color var(--tr)}
+.photo-item:hover{border-color:var(--gold)}
+.photo-item.primary{border-color:var(--gold)}
+.photo-item img{width:100%;height:100%;object-fit:cover}
+.photo-actions{position:absolute;inset:0;background:rgba(6,6,8,.75);display:flex;align-items:center;justify-content:center;gap:6px;opacity:0;transition:opacity var(--tr)}
+.photo-item:hover .photo-actions{opacity:1}
+.photo-act-btn{background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.2);color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:all var(--tr)}
+.photo-act-btn:hover{background:rgba(232,64,64,.8);border-color:var(--red)}
+.photo-act-btn.set-primary:hover{background:rgba(240,192,64,.8);border-color:var(--gold)}
+.photo-badge{position:absolute;top:5px;left:5px;background:var(--gold);color:#000;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px}
+.photo-count{font-size:12px;color:var(--text3);margin-top:8px}
+
+/* LISTA DE VEÍCULOS */
+.vehicle-filters{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.vf-input{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:var(--rs);padding:8px 12px;font-family:var(--font);font-size:13px;outline:none;transition:border-color var(--tr)}
+.vf-input:focus{border-color:var(--gold)}
+.vf-input::placeholder{color:var(--text3)}
+.vf-sel{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);border-radius:var(--rs);padding:8px 10px;font-family:var(--font);font-size:12px;outline:none}
+.vf-sel option{background:var(--bg3)}
+.vehicle-list{display:flex;flex-direction:column;gap:8px}
+.vlist-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:14px;transition:border-color var(--tr)}
+.vlist-item:hover{border-color:var(--border2)}
+.vlist-img{width:72px;height:54px;border-radius:var(--rs);overflow:hidden;flex-shrink:0;background:var(--bg3)}
+.vlist-img img{width:100%;height:100%;object-fit:cover}
+.vlist-img-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.3}
+.vlist-info{flex:1;min-width:0}
+.vlist-nome{font-family:var(--disp);font-size:17px;font-weight:700;margin-bottom:2px}
+.vlist-meta{font-size:12px;color:var(--text2);display:flex;gap:10px;flex-wrap:wrap}
+.vbadge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.vbadge.avail{background:rgba(64,232,128,.1);color:var(--green);border:1px solid rgba(64,232,128,.25)}
+.vbadge.sold{background:rgba(232,64,64,.1);color:var(--red);border:1px solid rgba(232,64,64,.25)}
+.vbadge.dest{background:var(--goldalpha);color:var(--gold);border:1px solid rgba(240,192,64,.25)}
+.vlist-actions{display:flex;gap:6px;flex-shrink:0}
+.vact-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:6px 12px;border-radius:var(--rs);font-size:12px;font-weight:600;transition:all var(--tr)}
+.vact-btn:hover{border-color:var(--border2);color:var(--text)}
+.vact-btn.edit:hover{border-color:var(--gold);color:var(--gold)}
+.vact-btn.del{border-color:rgba(232,64,64,.3);color:var(--red)}
+.vact-btn.del:hover{background:rgba(232,64,64,.1)}
+.vlist-empty{text-align:center;padding:40px;color:var(--text3);font-size:14px}
+
+/* MODAL EDIÇÃO */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:500;display:none;overflow-y:auto;align-items:flex-start;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:14px;width:100%;max-width:760px;margin:auto}
+.modal-hdr{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal-hdr h2{font-family:var(--disp);font-size:20px;font-weight:800}
+.modal-close{background:var(--bg3);border:1px solid var(--border);color:var(--text2);width:32px;height:32px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all var(--tr)}
+.modal-close:hover{border-color:var(--red);color:var(--red)}
+.modal-body{padding:24px}
+
+/* CONFIG */
+.cfg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 18px}
+
+/* BOTÕES GERAIS */
+.btn{padding:10px 22px;border-radius:var(--rs);font-size:14px;font-weight:600;transition:all var(--tr);border:none;cursor:pointer}
+.btn-gold{background:var(--gold);color:#000}
+.btn-gold:hover{background:var(--gold2);transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.btn-danger{background:transparent;border:1px solid rgba(232,64,64,.3);color:var(--red)}
+.btn-danger:hover{background:rgba(232,64,64,.1)}
+.btn-sm{padding:7px 14px;font-size:12px}
+
+/* TOAST */
+.toast{position:fixed;top:66px;right:20px;z-index:9999;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:12px 18px;border-radius:var(--rs);font-size:13px;font-weight:500;transform:translateX(120%);transition:transform .3s ease;display:flex;align-items:center;gap:8px;max-width:320px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.toast.show{transform:translateX(0)}
+.toast.ok{border-color:rgba(64,232,128,.4);color:var(--green)}
+.toast.err{border-color:rgba(232,64,64,.4);color:#ff8080}
+
+/* TABELA SIMPLES */
+.simple-table{width:100%;border-collapse:collapse;font-size:13px}
+.simple-table th{padding:10px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border)}
+.simple-table td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.simple-table tr:last-child td{border:none}
+.simple-table tr:hover td{background:var(--bg3)}
+
+/* SENHA */
+.pw-strength{height:3px;border-radius:99px;background:var(--border2);margin-top:5px;overflow:hidden}
+.pw-strength-bar{height:100%;border-radius:99px;transition:width .3s,background .3s}
+
+@media(max-width:900px){
+  :root{--sidebar:0px}
+  .sidebar{display:none}
+  .layout{grid-template-columns:1fr}
+  .main{padding:20px 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="top-logo">GC<span>MOTORS</span></div>
+    <span class="top-badge">ADMIN</span>
+    <div class="top-right">
+      <div class="top-user">
+        <div class="top-avatar" id="t-avatar">A</div>
+        <span class="top-uname" id="t-nome">Admin</span>
+      </div>
+      <button class="top-btn" onclick="window.open('index.html','_blank')">🌐 Ver Site</button>
+      <button class="top-btn danger" onclick="doLogout()">Sair ↗</button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Principal</div>
+    <button class="smenu active" id="sm-dashboard" onclick="showSection('dashboard',this)">
+      <span class="smenu-icon">📊</span> Dashboard
+    </button>
+
+    <div class="sidebar-section">Estoque</div>
+    <button class="smenu" id="sm-add" onclick="showSection('add',this)">
+      <span class="smenu-icon">➕</span> Cadastrar Veículo
+    </button>
+    <button class="smenu" id="sm-list" onclick="showSection('list',this)">
+      <span class="smenu-icon">🚗</span> Gerenciar Estoque
+    </button>
+
+    <div class="sidebar-section">Configurações</div>
+    <button class="smenu" id="sm-config" onclick="showSection('config',this)">
+      <span class="smenu-icon">⚙️</span> Loja & Contato
+    </button>
+    <button class="smenu" id="sm-security" onclick="showSection('security',this)">
+      <span class="smenu-icon">🔐</span> Segurança
+    </button>
+
+    <div class="sidebar-div"></div>
+    <button class="smenu" onclick="window.open('index.html','_blank')">
+      <span class="smenu-icon">🌐</span> Ver Site
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ══════════ DASHBOARD ══════════ -->
+    <section id="sec-dashboard" class="section active">
+      <div class="sec-header">
+        <div>
+          <h1 class="sec-title">Dashboard</h1>
+          <p class="sec-sub">Visão geral do estoque e atividade</p>
+        </div>
+        <button class="btn btn-gold" onclick="showSection('add',document.getElementById('sm-add'))">➕ Novo Veículo</button>
+      </div>
+
+      <!-- ESTATÍSTICAS -->
+      <div class="stats-grid" id="dash-stats"></div>
+
+      <!-- AÇÕES RÁPIDAS -->
+      <h3 style="font-family:var(--disp);font-size:18px;font-weight:700;margin-bottom:14px;color:var(--text2)">Ações Rápidas</h3>
+      <div class="quick-actions">
+        <div class="qa-card" onclick="showSection('add',document.getElementById('sm-add'))">
+          <div class="qa-icon">➕</div>
+          <div class="qa-title">Cadastrar Veículo</div>
+          <div class="qa-sub">Adicionar novo ao estoque</div>
+        </div>
+        <div class="qa-card" onclick="showSection('list',document.getElementById('sm-list'))">
+          <div class="qa-icon">📋</div>
+          <div class="qa-title">Gerenciar Estoque</div>
+          <div class="qa-sub">Editar, remover veículos</div>
+        </div>
+        <div class="qa-card" onclick="showSection('config',document.getElementById('sm-config'))">
+          <div class="qa-icon">📞</div>
+          <div class="qa-title">Dados da Loja</div>
+          <div class="qa-sub">WhatsApp, endereço, horários</div>
+        </div>
+        <div class="qa-card" onclick="window.open('index.html','_blank')">
+          <div class="qa-icon">🌐</div>
+          <div class="qa-title">Ver Site</div>
+          <div class="qa-sub">Abrir a loja para clientes</div>
+        </div>
+      </div>
+
+      <!-- RECENTES -->
+      <h3 style="font-family:var(--disp);font-size:18px;font-weight:700;margin-bottom:14px;color:var(--text2)">Últimas Adições</h3>
+      <div id="dash-recent" class="vehicle-list"></div>
+    </section>
+
+    <!-- ══════════ CADASTRAR ══════════ -->
+    <section id="sec-add" class="section">
+      <div class="sec-header">
+        <div>
+          <h1 class="sec-title">Cadastrar Veículo</h1>
+          <p class="sec-sub">Preencha os dados e adicione fotos do veículo</p>
+        </div>
+      </div>
+
+      <div id="add-alert"></div>
+
+      <!-- FOTOS — primeira seção para ficar em destaque -->
+      <div class="form-card">
+        <div class="form-card-title">📸 Fotos do Veículo</div>
+
+        <div class="alert alert-info" style="display:flex">
+          <span>💡</span>
+          <span>A <strong>primeira foto</strong> será exibida como capa no estoque. Arraste para reordenar. Formatos: <code style="background:rgba(64,128,240,.15);padding:1px 5px;border-radius:3px;color:#80b0ff;font-family:monospace">JPG PNG WEBP</code> — até 5MB cada.</span>
+        </div>
+
+        <div class="photo-dropzone" id="dropzone"
+             ondragover="dzDragOver(event)" ondragleave="dzDragLeave(event)" ondrop="dzDrop(event)"
+             onclick="document.getElementById('foto-input').click()">
+          <div class="drop-icon">📷</div>
+          <div class="drop-title">Clique ou arraste as fotos aqui</div>
+          <div class="drop-sub">JPG, PNG ou WEBP · até 5MB por imagem · múltiplas fotos permitidas<br>A primeira foto adicionada será a <strong>capa do anúncio</strong></div>
+          <div class="drop-btn">Selecionar Fotos</div>
+          <input type="file" id="foto-input" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="handleFotos(this.files)" />
+        </div>
+
+        <div id="photo-grid" class="photo-grid" style="display:none"></div>
+        <p id="photo-count" class="photo-count"></p>
+      </div>
+
+      <!-- DADOS BÁSICOS -->
+      <div class="form-card">
+        <div class="form-card-title">🚗 Identificação</div>
+        <div class="form-grid">
+          <div class="field"><label>Nome <span class="req">*</span></label><input id="v-nome" placeholder="Ex: Corolla XEI" /></div>
+          <div class="field"><label>Marca <span class="req">*</span></label><input id="v-marca" placeholder="Ex: Toyota" /></div>
+          <div class="field"><label>Ano <span class="req">*</span></label><input id="v-ano" type="number" placeholder="2023" min="1900" max="2030" /></div>
+          <div class="field"><label>Preço (R$) <span class="req">*</span></label><input id="v-preco" type="number" placeholder="89900" min="0" /></div>
+          <div class="field"><label>KM Rodados</label><input id="v-km" type="number" placeholder="15000" min="0" /></div>
+          <div class="field"><label>Tipo</label>
+            <select id="v-tipo">
+              <option value="outro">Outro</option><option value="suv">SUV</option><option value="sedan">Sedan</option>
+              <option value="hatch">Hatch</option><option value="pickup">Pickup</option><option value="coupe">Coupé</option>
+              <option value="minivan">Minivan</option><option value="moto">Moto</option>
+            </select>
+          </div>
+          <div class="field"><label>Cor</label><input id="v-cor" placeholder="Ex: Prata Metálico" /></div>
+          <div class="field"><label>Portas</label><input id="v-portas" type="number" placeholder="4" min="0" max="6" /></div>
+        </div>
+      </div>
+
+      <!-- FICHA TÉCNICA -->
+      <div class="form-card">
+        <div class="form-card-title">⚙️ Ficha Técnica</div>
+        <div class="form-grid">
+          <div class="field"><label>Motor</label><input id="v-motor" placeholder="Ex: 2.0 Flex 16v" /></div>
+          <div class="field"><label>Câmbio</label>
+            <select id="v-cambio"><option value="">—</option><option value="manual">Manual</option><option value="automatico">Automático</option><option value="cvt">CVT</option></select>
+          </div>
+          <div class="field"><label>Combustível</label>
+            <select id="v-comb"><option value="">—</option><option value="flex">Flex</option><option value="gasolina">Gasolina</option><option value="etanol">Etanol</option><option value="diesel">Diesel</option><option value="eletrico">Elétrico</option></select>
+          </div>
+          <div class="field"><label>Consumo</label><input id="v-consumo" placeholder="Ex: 10/13 km/L" /></div>
+        </div>
+      </div>
+
+      <!-- DESCRIÇÃO E STATUS -->
+      <div class="form-card">
+        <div class="form-card-title">📝 Anúncio</div>
+        <div class="form-grid">
+          <div class="field full"><label>Descrição</label>
+            <textarea id="v-desc" rows="4" placeholder="Descreva o veículo: estado de conservação, opcionais, revisões realizadas, observações importantes..."></textarea>
+          </div>
+          <div class="field"><label>Status</label>
+            <select id="v-status"><option value="false">Disponível</option><option value="true">Vendido</option></select>
+          </div>
+          <div class="field"><label>Destaque</label>
+            <select id="v-destaque"><option value="false">Normal</option><option value="true">⭐ Em Destaque</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-gold" onclick="addVehicle()">✔️ Cadastrar Veículo</button>
+        <button class="btn btn-outline" onclick="clearForm()">↺ Limpar</button>
+      </div>
+    </section>
+
+    <!-- ══════════ LISTA ══════════ -->
+    <section id="sec-list" class="section">
+      <div class="sec-header">
+        <div><h1 class="sec-title">Gerenciar Estoque</h1><p class="sec-sub" id="list-sub">Carregando...</p></div>
+        <button class="btn btn-gold" onclick="showSection('add',document.getElementById('sm-add'))">➕ Novo Veículo</button>
+      </div>
+
+      <div class="vehicle-filters">
+        <input class="vf-input" id="lf-search" placeholder="🔍 Buscar por nome, marca..." oninput="renderList()" style="flex:1;min-width:160px" />
+        <select class="vf-sel" id="lf-tipo" onchange="renderList()">
+          <option value="">Todos os tipos</option>
+          <option value="suv">SUV</option><option value="sedan">Sedan</option><option value="hatch">Hatch</option>
+          <option value="pickup">Pickup</option><option value="coupe">Coupé</option><option value="moto">Moto</option>
+        </select>
+        <select class="vf-sel" id="lf-status" onchange="renderList()">
+          <option value="">Todos os status</option>
+          <option value="false">Disponível</option><option value="true">Vendido</option>
+        </select>
+      </div>
+
+      <div id="vehicle-list" class="vehicle-list"></div>
+    </section>
+
+    <!-- ══════════ CONFIG ══════════ -->
+    <section id="sec-config" class="section">
+      <div class="sec-header">
+        <div><h1 class="sec-title">Configurações da Loja</h1><p class="sec-sub">Dados de contato, endereço e horários</p></div>
+      </div>
+      <div id="cfg-alert"></div>
+
+      <div class="form-card">
+        <div class="form-card-title">🏢 Informações da Empresa</div>
+        <div class="cfg-grid">
+          <div class="field"><label>Nome da Loja</label><input id="cfg-nome" /></div>
+          <div class="field full"><label>Endereço Completo</label><input id="cfg-end" /></div>
+          <div class="field"><label>CEP</label><input id="cfg-cep" /></div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title">📞 Contato</div>
+        <div class="cfg-grid">
+          <div class="field">
+            <label>WhatsApp (apenas números)</label>
+            <input id="cfg-telRaw" placeholder="5517999999999" />
+            <div class="field-hint">Código país + DDD + número. Ex: <code style="color:var(--gold);font-family:monospace">5517999999999</code></div>
+          </div>
+          <div class="field">
+            <label>Telefone (exibição)</label>
+            <input id="cfg-tel" placeholder="(17) 99999-9999" />
+          </div>
+          <div class="field"><label>Email</label><input id="cfg-email" type="email" /></div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title">🕐 Horários de Funcionamento</div>
+        <div class="cfg-grid">
+          <div class="field"><label>Segunda a Sexta</label><input id="cfg-hw" placeholder="08:00 – 18:00" /></div>
+          <div class="field"><label>Sábado</label><input id="cfg-hs" placeholder="08:00 – 13:00" /></div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title">📱 Redes Sociais</div>
+        <div class="cfg-grid">
+          <div class="field"><label>Instagram (sem @)</label><input id="cfg-ig" placeholder="gcmotors" /></div>
+          <div class="field"><label>Facebook</label><input id="cfg-fb" placeholder="gcmotors" /></div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title">🗺️ Mapa (Google Maps Embed)</div>
+        <div class="field full">
+          <label>URL do iframe do Google Maps</label>
+          <input id="cfg-mapa" placeholder="https://www.google.com/maps/embed?pb=..." />
+          <div class="field-hint">Acesse <strong>maps.google.com</strong> → pesquise seu endereço → clique em <strong>Compartilhar → Incorporar mapa</strong> → copie a URL do atributo <code style="color:var(--gold);font-family:monospace">src=""</code></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-gold" onclick="saveConfig()">💾 Salvar Configurações</button>
+        <button class="btn btn-outline" onclick="loadConfig()">↺ Descartar</button>
+      </div>
+    </section>
+
+    <!-- ══════════ SEGURANÇA ══════════ -->
+    <section id="sec-security" class="section">
+      <div class="sec-header">
+        <div><h1 class="sec-title">Segurança</h1><p class="sec-sub">Gerencie o acesso ao painel</p></div>
+      </div>
+
+      <div class="form-card" style="max-width:480px">
+        <div class="form-card-title">🔑 Alterar Senha de Admin</div>
+        <div id="pw-alert"></div>
+        <div class="field"><label>Senha Atual</label>
+          <div style="position:relative">
+            <input type="password" id="pw-old" placeholder="••••••••" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Nova Senha</label>
+          <input type="password" id="pw-new" placeholder="Mínimo 6 caracteres" oninput="pwStrength(this.value)" />
+          <div class="pw-strength"><div class="pw-strength-bar" id="pw-bar" style="width:0"></div></div>
+          <div class="field-hint" id="pw-hint"></div>
+        </div>
+        <div class="field"><label>Confirmar Nova Senha</label>
+          <input type="password" id="pw-confirm" placeholder="Repita a nova senha" />
+        </div>
+        <button class="btn btn-gold" onclick="changePassword()">🔐 Alterar Senha</button>
+      </div>
+
+      <div class="form-card" style="max-width:480px;margin-top:16px">
+        <div class="form-card-title">⚠️ Zona de Perigo</div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.6">Estas ações são <strong style="color:var(--red)">irreversíveis</strong>. Tenha cuidado.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-danger btn-sm" onclick="clearAllData()">🗑 Limpar Todo o Estoque</button>
+          <button class="btn btn-danger btn-sm" onclick="resetDemo()">↺ Restaurar Demo</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODAL EDIÇÃO -->
+<div class="modal-bg" id="edit-modal" onclick="closeEditModal(event)">
+  <div class="modal" id="edit-modal-box">
+    <div class="modal-hdr">
+      <h2>✏️ Editar Veículo</h2>
+      <button class="modal-close" onclick="closeEditModal(null,true)">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="edit-alert"></div>
+
+      <!-- FOTOS NO MODAL -->
+      <div style="margin-bottom:20px">
+        <div class="form-card-title" style="margin-bottom:12px;font-family:var(--disp);font-size:14px;font-weight:700;color:var(--text2);letter-spacing:1px">📸 FOTOS</div>
+        <div class="photo-dropzone" style="padding:18px" id="edit-dropzone"
+             ondragover="dzDragOver(event,'edit')" ondragleave="dzDragLeave(event,'edit')" ondrop="dzDrop(event,'edit')"
+             onclick="document.getElementById('edit-foto-input').click()">
+          <div class="drop-icon" style="font-size:28px">📷</div>
+          <div class="drop-title" style="font-size:13px">Clique ou arraste para adicionar fotos</div>
+          <input type="file" id="edit-foto-input" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="handleFotos(this.files,'edit')" />
+        </div>
+        <div id="edit-photo-grid" class="photo-grid" style="display:none"></div>
+        <p id="edit-photo-count" class="photo-count"></p>
+      </div>
+
+      <div class="form-grid" id="edit-form-grid">
+        <input type="hidden" id="edit-id" />
+        <div class="field"><label>Nome <span class="req">*</span></label><input id="edit-nome" /></div>
+        <div class="field"><label>Marca <span class="req">*</span></label><input id="edit-marca" /></div>
+        <div class="field"><label>Ano</label><input id="edit-ano" type="number" /></div>
+        <div class="field"><label>Preço (R$)</label><input id="edit-preco" type="number" /></div>
+        <div class="field"><label>KM</label><input id="edit-km" type="number" /></div>
+        <div class="field"><label>Tipo</label>
+          <select id="edit-tipo">
+            <option value="outro">Outro</option><option value="suv">SUV</option><option value="sedan">Sedan</option>
+            <option value="hatch">Hatch</option><option value="pickup">Pickup</option><option value="coupe">Coupé</option>
+            <option value="minivan">Minivan</option><option value="moto">Moto</option>
+          </select>
+        </div>
+        <div class="field"><label>Cor</label><input id="edit-cor" /></div>
+        <div class="field"><label>Portas</label><input id="edit-portas" type="number" /></div>
+        <div class="field"><label>Motor</label><input id="edit-motor" /></div>
+        <div class="field"><label>Câmbio</label>
+          <select id="edit-cambio"><option value="">—</option><option value="manual">Manual</option><option value="automatico">Automático</option><option value="cvt">CVT</option></select>
+        </div>
+        <div class="field"><label>Combustível</label>
+          <select id="edit-comb"><option value="">—</option><option value="flex">Flex</option><option value="gasolina">Gasolina</option><option value="etanol">Etanol</option><option value="diesel">Diesel</option><option value="eletrico">Elétrico</option></select>
+        </div>
+        <div class="field"><label>Consumo</label><input id="edit-consumo" /></div>
+        <div class="field full"><label>Descrição</label><textarea id="edit-desc" rows="3"></textarea></div>
+        <div class="field"><label>Status</label>
+          <select id="edit-status"><option value="false">Disponível</option><option value="true">Vendido</option></select>
+        </div>
+        <div class="field"><label>Destaque</label>
+          <select id="edit-destaque"><option value="false">Normal</option><option value="true">⭐ Destaque</option></select>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-gold" onclick="saveEdit()">💾 Salvar Alterações</button>
+        <button class="btn btn-outline" onclick="closeEditModal(null,true)">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="gcm.js"></script>
+<script>
+// ── GUARD ─────────────────────────────────────────────────
+if(!AUTH.isAdmin()){ window.location.href='login.html' }
+
+// ── INIT USER ─────────────────────────────────────────────
+const sess = AUTH.session();
+if(sess){
+  document.getElementById('t-nome').textContent = sess.nome.split(' ')[0];
+  document.getElementById('t-avatar').textContent = sess.nome[0].toUpperCase();
+}
+function doLogout(){ AUTH.logout(); window.location.href='login.html' }
+
+// ── TOAST ─────────────────────────────────────────────────
+function toast(msg, type='ok', ms=3200){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show'+(type==='err'?' err':''+type==='ok'?' ok':'');
+  if(type==='ok') t.className='toast ok show';
+  if(type==='err') t.className='toast err show';
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),ms);
+}
+
+// ── SEÇÕES ────────────────────────────────────────────────
+function showSection(id, btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.smenu').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='dashboard') loadDashboard();
+  if(id==='list') renderList();
+  if(id==='config') loadConfig();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────
+function loadDashboard(){
+  const all = getVehicles();
+  const avail = all.filter(v=>!v.vendido);
+  const sold = all.filter(v=>v.vendido);
+  const motos = avail.filter(v=>v.tipo==='moto');
+  const carros = avail.filter(v=>v.tipo!=='moto');
+  const totalViews = all.reduce((s,v)=>s+(v.views||0),0);
+  const marcas = new Set(avail.map(v=>v.marca)).size;
+
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat-card highlight">
+      <div class="stat-icon">🚗</div>
+      <div class="stat-n gold">${avail.length}</div>
+      <div class="stat-l">Disponíveis</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-n">${sold.length}</div>
+      <div class="stat-l">Vendidos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏍️</div>
+      <div class="stat-n">${motos.length}</div>
+      <div class="stat-l">Motos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🚙</div>
+      <div class="stat-n">${carros.length}</div>
+      <div class="stat-l">Carros</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏢</div>
+      <div class="stat-n">${marcas}</div>
+      <div class="stat-l">Marcas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">👁</div>
+      <div class="stat-n">${totalViews}</div>
+      <div class="stat-l">Visualizações</div>
+    </div>`;
+
+  const recent = [...all].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
+  document.getElementById('dash-recent').innerHTML = recent.length
+    ? recent.map(c=>vlistItem(c)).join('')
+    : '<div class="vlist-empty">Nenhum veículo cadastrado ainda.</div>';
+}
+
+function vlistItem(c){
+  const img = c.imagens&&c.imagens.length
+    ? `<img src="${c.imagens[0]}" alt="${c.nome}" onerror="this.parentElement.innerHTML='<div class=\\'vlist-img-ph\\'>${TI[c.tipo]||'🚗'}</div>'" />`
+    : `<div class="vlist-img-ph">${TI[c.tipo]||'🚗'}</div>`;
+  return `<div class="vlist-item">
+    <div class="vlist-img">${img}</div>
+    <div class="vlist-info">
+      <p class="vlist-nome">${c.marca} ${c.nome}</p>
+      <div class="vlist-meta">
+        <span>${R$(c.preco)}</span>
+        <span>${c.ano}</span>
+        ${c.km?`<span>${Km(c.km)}</span>`:''}
+        <span class="vbadge ${c.vendido?'sold':'avail'}">${c.vendido?'Vendido':'Disponível'}</span>
+        ${c.destaque?'<span class="vbadge dest">⭐ Destaque</span>':''}
+        <span>👁 ${c.views||0}</span>
+        <span>📸 ${(c.imagens||[]).length} foto(s)</span>
+      </div>
+    </div>
+    <div class="vlist-actions">
+      <button class="vact-btn edit" onclick="openEdit('${c.id}')">✏️ Editar</button>
+      <button class="vact-btn" onclick="toggleStatus('${c.id}')">${c.vendido?'↺ Disponibilizar':'✅ Marcar Vendido'}</button>
+      <button class="vact-btn del" onclick="delVehicle('${c.id}')">🗑</button>
+    </div>
+  </div>`;
+}
+
+// ── UPLOAD DE FOTOS ───────────────────────────────────────
+let addPhotos = [];   // contexto "add"
+let editPhotos = [];  // contexto "edit"
+
+function getCtx(ctx){ return ctx==='edit' ? editPhotos : addPhotos }
+function setCtx(ctx, v){ if(ctx==='edit') editPhotos=v; else addPhotos=v }
+
+function dzDragOver(e, ctx='add'){ e.preventDefault(); document.getElementById(ctx==='edit'?'edit-dropzone':'dropzone').classList.add('dragover') }
+function dzDragLeave(e, ctx='add'){ document.getElementById(ctx==='edit'?'edit-dropzone':'dropzone').classList.remove('dragover') }
+function dzDrop(e, ctx='add'){ e.preventDefault(); dzDragLeave(e,ctx); handleFotos(e.dataTransfer.files, ctx) }
+
+function handleFotos(files, ctx='add'){
+  const arr = Array.from(files);
+  if(!arr.length) return;
+  const current = getCtx(ctx);
+  let processed=0;
+  arr.forEach(file=>{
+    if(file.size > 5*1024*1024){ toast('Foto muito grande (máx 5MB): '+file.name,'err'); processed++; checkDone(); return }
+    if(!file.type.match(/image\/(jpeg|png|webp)/)){ toast('Formato inválido: '+file.name,'err'); processed++; checkDone(); return }
+    const reader = new FileReader();
+    reader.onload = e => {
+      current.push({ src: e.target.result, name: file.name });
+      processed++;
+      checkDone();
+    };
+    reader.readAsDataURL(file);
+  });
+  function checkDone(){ if(processed===arr.length){ setCtx(ctx,current); renderPhotoGrid(ctx) } }
+}
+
+function renderPhotoGrid(ctx='add'){
+  const photos = getCtx(ctx);
+  const grid = document.getElementById(ctx==='edit'?'edit-photo-grid':'photo-grid');
+  const count = document.getElementById(ctx==='edit'?'edit-photo-count':'photo-count');
+  if(!photos.length){ grid.style.display='none'; count.textContent=''; return }
+  grid.style.display='grid';
+  count.textContent = `${photos.length} foto(s) — a primeira será a capa`;
+  grid.innerHTML = photos.map((p,i)=>`
+    <div class="photo-item${i===0?' primary':''}" draggable="true"
+         ondragstart="photoDragStart(event,${i},'${ctx}')" ondragover="photoDragOver(event)" ondrop="photoDrop(event,${i},'${ctx}')">
+      <img src="${p.src}" alt="${p.name}" />
+      ${i===0?'<div class="photo-badge">Capa</div>':''}
+      <div class="photo-actions">
+        ${i>0?`<button class="photo-act-btn set-primary" onclick="setPhotoPrimary(${i},'${ctx}')" title="Definir como capa">⭐</button>`:''}
+        <button class="photo-act-btn" onclick="removePhoto(${i},'${ctx}')" title="Remover">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+let dragSrc=-1;
+function photoDragStart(e,i,ctx){ dragSrc=i; e.dataTransfer.effectAllowed='move' }
+function photoDragOver(e){ e.preventDefault(); e.dataTransfer.dropEffect='move' }
+function photoDrop(e,i,ctx){
+  e.preventDefault();
+  if(dragSrc===i) return;
+  const photos=getCtx(ctx);
+  const tmp=photos[dragSrc]; photos[dragSrc]=photos[i]; photos[i]=tmp;
+  setCtx(ctx,photos); renderPhotoGrid(ctx);
+}
+
+function setPhotoPrimary(i,ctx){
+  const photos=getCtx(ctx);
+  const tmp=photos[0]; photos[0]=photos[i]; photos[i]=tmp;
+  setCtx(ctx,photos); renderPhotoGrid(ctx);
+}
+function removePhoto(i,ctx){
+  const photos=getCtx(ctx);
+  photos.splice(i,1);
+  setCtx(ctx,photos); renderPhotoGrid(ctx);
+}
+
+// ── CADASTRAR VEÍCULO ─────────────────────────────────────
+function addVehicle(){
+  const nome=document.getElementById('v-nome').value.trim();
+  const marca=document.getElementById('v-marca').value.trim();
+  const ano=Number(document.getElementById('v-ano').value);
+  const preco=Number(document.getElementById('v-preco').value);
+  const alertDiv=document.getElementById('add-alert');
+  alertDiv.innerHTML='';
+  if(!nome||!marca||!ano||!preco){
+    alertDiv.innerHTML=`<div class="alert alert-err show">⚠️ Preencha os campos obrigatórios: Nome, Marca, Ano e Preço.</div>`;
+    alertDiv.scrollIntoView({behavior:'smooth',block:'nearest'}); return;
+  }
+  const veh={
+    id:uid(), nome, marca, ano, preco,
+    km:Number(document.getElementById('v-km').value)||0,
+    tipo:document.getElementById('v-tipo').value,
+    descricao:document.getElementById('v-desc').value.trim(),
+    vendido:document.getElementById('v-status').value==='true',
+    destaque:document.getElementById('v-destaque').value==='true',
+    views:0, imagens: addPhotos.map(p=>p.src),
+    ficha:{
+      motor:document.getElementById('v-motor').value.trim(),
+      cambio:document.getElementById('v-cambio').value,
+      combustivel:document.getElementById('v-comb').value,
+      cor:document.getElementById('v-cor').value.trim(),
+      portas:Number(document.getElementById('v-portas').value)||0,
+      consumo:document.getElementById('v-consumo').value.trim()
+    },
+    createdAt:Date.now()
+  };
+  const all=getVehicles(); all.unshift(veh); saveVehicles(all);
+  alertDiv.innerHTML=`<div class="alert alert-ok show">✅ "${nome}" cadastrado com sucesso com ${addPhotos.length} foto(s)!</div>`;
+  toast('Veículo cadastrado!','ok');
+  clearForm();
+  setTimeout(()=>alertDiv.innerHTML='',5000);
+}
+
+function clearForm(){
+  ['v-nome','v-marca','v-ano','v-preco','v-km','v-cor','v-portas','v-motor','v-consumo','v-desc'].forEach(id=>{
+    const e=document.getElementById(id); if(e) e.value='';
+  });
+  ['v-tipo','v-cambio','v-comb','v-status','v-destaque'].forEach(id=>{
+    const e=document.getElementById(id); if(e) e.selectedIndex=0;
+  });
+  addPhotos=[]; renderPhotoGrid('add');
+}
+
+// ── LISTA ─────────────────────────────────────────────────
+function renderList(){
+  const q=(document.getElementById('lf-search').value||'').toLowerCase();
+  const tipo=document.getElementById('lf-tipo').value;
+  const status=document.getElementById('lf-status').value;
+  let all=getVehicles();
+  if(q) all=all.filter(v=>(v.marca+' '+v.nome+' '+v.ano).toLowerCase().includes(q));
+  if(tipo) all=all.filter(v=>v.tipo===tipo);
+  if(status!=='') all=all.filter(v=>String(v.vendido)===status);
+  const avail=all.filter(v=>!v.vendido).length;
+  document.getElementById('list-sub').textContent=`${all.length} veículo(s) encontrado(s) — ${avail} disponível(is)`;
+  const div=document.getElementById('vehicle-list');
+  div.innerHTML=all.length ? all.map(c=>vlistItem(c)).join('') : '<div class="vlist-empty">Nenhum veículo encontrado com esses filtros.</div>';
+}
+function toggleStatus(id){
+  const all=getVehicles(),idx=all.findIndex(v=>v.id===id);
+  if(idx<0) return;
+  all[idx].vendido=!all[idx].vendido; saveVehicles(all);
+  toast(all[idx].vendido?'Marcado como vendido':'Disponibilizado de volta','ok');
+  renderList(); loadDashboard();
+}
+function delVehicle(id){
+  if(!confirm('Excluir este veículo do estoque? Esta ação não pode ser desfeita.')) return;
+  saveVehicles(getVehicles().filter(v=>v.id!==id));
+  toast('Veículo excluído','ok'); renderList(); loadDashboard();
+}
+
+// ── EDIÇÃO ────────────────────────────────────────────────
+function openEdit(id){
+  const c=(getVehicles()||[]).find(v=>v.id===id);
+  if(!c) return;
+  const f=c.ficha||{};
+  document.getElementById('edit-id').value=c.id;
+  const set=(i,v)=>{const e=document.getElementById(i);if(e)e.value=v||''};
+  set('edit-nome',c.nome); set('edit-marca',c.marca); set('edit-ano',c.ano);
+  set('edit-preco',c.preco); set('edit-km',c.km); set('edit-tipo',c.tipo);
+  set('edit-cor',f.cor); set('edit-portas',f.portas); set('edit-motor',f.motor);
+  set('edit-cambio',f.cambio); set('edit-comb',f.combustivel);
+  set('edit-consumo',f.consumo); set('edit-desc',c.descricao);
+  set('edit-status',String(c.vendido)); set('edit-destaque',String(c.destaque||false));
+  // fotos
+  editPhotos=(c.imagens||[]).map(src=>({src,name:''}));
+  renderPhotoGrid('edit');
+  document.getElementById('edit-alert').innerHTML='';
+  document.getElementById('edit-modal').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function saveEdit(){
+  const id=document.getElementById('edit-id').value;
+  const all=getVehicles(), idx=all.findIndex(v=>v.id===id);
+  if(idx<0) return;
+  const nome=document.getElementById('edit-nome').value.trim();
+  const marca=document.getElementById('edit-marca').value.trim();
+  if(!nome||!marca){ document.getElementById('edit-alert').innerHTML=`<div class="alert alert-err show">⚠️ Nome e Marca são obrigatórios.</div>`; return }
+  all[idx]={...all[idx],
+    nome, marca,
+    ano:Number(document.getElementById('edit-ano').value)||all[idx].ano,
+    preco:Number(document.getElementById('edit-preco').value)||all[idx].preco,
+    km:Number(document.getElementById('edit-km').value)||0,
+    tipo:document.getElementById('edit-tipo').value,
+    descricao:document.getElementById('edit-desc').value.trim(),
+    vendido:document.getElementById('edit-status').value==='true',
+    destaque:document.getElementById('edit-destaque').value==='true',
+    imagens:editPhotos.map(p=>p.src),
+    ficha:{
+      motor:document.getElementById('edit-motor').value.trim(),
+      cambio:document.getElementById('edit-cambio').value,
+      combustivel:document.getElementById('edit-comb').value,
+      cor:document.getElementById('edit-cor').value.trim(),
+      portas:Number(document.getElementById('edit-portas').value)||0,
+      consumo:document.getElementById('edit-consumo').value.trim()
+    }
+  };
+  saveVehicles(all);
+  toast(`${nome} atualizado!`,'ok');
+  closeEditModal(null,true); renderList(); loadDashboard();
+}
+function closeEditModal(e,force){
+  if(force||!e||e.target===document.getElementById('edit-modal')){
+    document.getElementById('edit-modal').classList.remove('open');
+    document.body.style.overflow='';
+    editPhotos=[];
+  }
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeEditModal(null,true) });
+
+// ── CONFIG ────────────────────────────────────────────────
+function loadConfig(){
+  const cfg=getCfg();
+  ['nome','telRaw','tel','email','end','cep','hw','hs','ig','fb','mapa'].forEach(k=>{
+    const e=document.getElementById('cfg-'+k); if(e) e.value=cfg[k]||'';
+  });
+}
+function saveConfig(){
+  const cfg={};
+  ['nome','telRaw','tel','email','end','cep','hw','hs','ig','fb','mapa'].forEach(k=>{
+    const e=document.getElementById('cfg-'+k); if(e) cfg[k]=e.value.trim();
+  });
+  DB.set('config',cfg);
+  toast('Configurações salvas!','ok');
+  document.getElementById('cfg-alert').innerHTML=`<div class="alert alert-ok show">✅ Configurações salvas com sucesso!</div>`;
+  setTimeout(()=>document.getElementById('cfg-alert').innerHTML='',4000);
+}
+
+// ── SEGURANÇA ─────────────────────────────────────────────
+function pwStrength(pw){
+  const bar=document.getElementById('pw-bar'), hint=document.getElementById('pw-hint');
+  let s=0,msg='',color='var(--red)';
+  if(pw.length>=6) s+=25;
+  if(pw.length>=10) s+=25;
+  if(/[A-Z]/.test(pw)) s+=25;
+  if(/[0-9!@#$%^&*]/.test(pw)) s+=25;
+  if(s<=25){msg='Fraca';color='var(--red)'}
+  else if(s<=50){msg='Regular';color='#e8a040'}
+  else if(s<=75){msg='Boa';color='var(--gold)'}
+  else{msg='Forte';color='var(--green)'}
+  bar.style.width=s+'%'; bar.style.background=color;
+  hint.textContent=pw.length?`Força: ${msg}`:'';
+}
+function changePassword(){
+  const old=document.getElementById('pw-old').value;
+  const nw=document.getElementById('pw-new').value;
+  const conf=document.getElementById('pw-confirm').value;
+  const alertDiv=document.getElementById('pw-alert');
+  alertDiv.innerHTML='';
+  if(!old||!nw||!conf){ alertDiv.innerHTML=`<div class="alert alert-err show">⚠️ Preencha todos os campos.</div>`; return }
+  if(nw.length<6){ alertDiv.innerHTML=`<div class="alert alert-err show">⚠️ Nova senha precisa ter no mínimo 6 caracteres.</div>`; return }
+  if(nw!==conf){ alertDiv.innerHTML=`<div class="alert alert-err show">⚠️ As novas senhas não coincidem.</div>`; return }
+  const sess=AUTH.session();
+  const res=AUTH.changePassword(sess.email,old,nw);
+  if(res.ok){
+    alertDiv.innerHTML=`<div class="alert alert-ok show">✅ Senha alterada! Faça login novamente.</div>`;
+    toast('Senha alterada!','ok');
+    ['pw-old','pw-new','pw-confirm'].forEach(id=>document.getElementById(id).value='');
+    pwStrength('');
+    setTimeout(()=>{ AUTH.logout(); window.location.href='login.html' },2000);
+  } else {
+    alertDiv.innerHTML=`<div class="alert alert-err show">⚠️ ${res.msg}</div>`;
+  }
+}
+function clearAllData(){
+  if(!confirm('⚠️ Isso vai excluir TODOS os veículos. Tem certeza?')) return;
+  saveVehicles([]);
+  toast('Estoque limpo','ok'); loadDashboard(); renderList();
+}
+function resetDemo(){
+  if(!confirm('Restaurar os veículos de demonstração? O estoque atual será apagado.')) return;
+  DB.del('vehicles'); initDemoData();
+  toast('Demo restaurada!','ok'); loadDashboard();
+}
+
+// ── INIT ──────────────────────────────────────────────────
+initDemoData();
+loadDashboard();
+</script>
+</body>
+</html>
